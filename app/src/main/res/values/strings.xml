@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Barber At Home</string>
+    <string name="brand_tagline">Luxury Grooming Delivered to Your Door</string>
+    <string name="booking_submitted_message">Your booking request has been submitted successfully. Please wait for barber confirmation.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="error_generic_network">Unable to reach server. Please check your connection and try again.</string>
+</resources>

@@ -1,0 +1,286 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true &&
+         request.auth.token.email == 'jatindersingh86620@gmail.com')
+      );
+    }
+
+    // 3. Entity Validation Helpers
+    function isValidService(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.price is int && data.price >= 0 && data.price <= 100000 &&
+             data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 300 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.active is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidShopConfig(data) {
+      return data.barberName is string && data.barberName.size() >= 1 && data.barberName.size() <= 80 &&
+             data.barberPhone is string && data.barberPhone.size() <= 20 &&
+             data.workStartHour is int && data.workStartHour >= 0 && data.workStartHour <= 22 &&
+             data.workEndHour is int && data.workEndHour > data.workStartHour && data.workEndHour <= 24 &&
+             data.slotDurationMinutes is int && data.slotDurationMinutes >= 15 && data.slotDurationMinutes <= 180 &&
+             data.maxDistanceKm is number && data.maxDistanceKm >= 1 && data.maxDistanceKm <= 200 &&
+             data.baseLatitude is number && data.baseLatitude >= -90 && data.baseLatitude <= 90 &&
+             data.baseLongitude is number && data.baseLongitude >= -180 && data.baseLongitude <= 180 &&
+             data.baseAddress is string && data.baseAddress.size() <= 300 &&
+             data.holidays is list && data.holidays.size() <= 100 &&
+             (data.holidays.size() == 0 || data.holidays[0] is string) &&
+             data.blockedSlots is list && data.blockedSlots.size() <= 200 &&
+             (data.blockedSlots.size() == 0 || data.blockedSlots[0] is string) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBookedSlot(data) {
+      return data.appointmentDate is string && data.appointmentDate.size() == 10 &&
+             data.appointmentTime is string && data.appointmentTime.size() >= 4 && data.appointmentTime.size() <= 20 &&
+             data.bookingId is string && isValidId(data.bookingId) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.status in ['PENDING', 'ACCEPTED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBooking(data) {
+      return data.bookingCode is string && data.bookingCode.size() >= 5 && data.bookingCode.size() <= 32 &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() <= 120 &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+             data.mobileNumber is string && data.mobileNumber.size() >= 7 && data.mobileNumber.size() <= 20 &&
+             data.serviceIds is list && data.serviceIds.size() >= 1 && data.serviceIds.size() <= 20 &&
+             data.serviceIds[0] is string &&
+             data.serviceNames is list && data.serviceNames.size() >= 1 && data.serviceNames.size() <= 20 &&
+             data.serviceNames[0] is string &&
+             data.totalPrice is int && data.totalPrice >= 0 && data.totalPrice <= 500000 &&
+             data.totalDurationMinutes is int && data.totalDurationMinutes >= 5 && data.totalDurationMinutes <= 600 &&
+             data.appointmentDate is string && data.appointmentDate.size() == 10 &&
+             data.appointmentTime is string && data.appointmentTime.size() >= 4 && data.appointmentTime.size() <= 20 &&
+             data.slotKey is string && isValidId(data.slotKey) &&
+             data.address is string && data.address.size() >= 5 && data.address.size() <= 300 &&
+             data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
+             data.pincode is string && data.pincode.size() >= 3 && data.pincode.size() <= 15 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.locationShared is bool &&
+             data.mapsUrl is string && data.mapsUrl.size() <= 500 &&
+             data.distanceKm is number && data.distanceKm >= -1 && data.distanceKm <= 5000 &&
+             data.instructions is string && data.instructions.size() <= 500 &&
+             data.status in ['PENDING', 'ACCEPTED', 'REJECTED', 'COMPLETED', 'CANCELLED'] &&
+             data.adminNote is string && data.adminNote.size() <= 300 &&
+             data.notificationSent is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomer(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() <= 80 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.mobileNumber is string && data.mobileNumber.size() <= 20 &&
+             data.address is string && data.address.size() <= 300 &&
+             data.city is string && data.city.size() <= 80 &&
+             data.pincode is string && data.pincode.size() <= 15 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.bookingId is string && isValidId(data.bookingId) &&
+             data.bookingCode is string && data.bookingCode.size() >= 5 && data.bookingCode.size() <= 32 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 400 &&
+             data.status in ['ACCEPTED', 'REJECTED', 'COMPLETED', 'CANCELLED'] &&
+             data.read is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.uid is string && isValidId(data.uid) &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.name is string && data.name.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 4. Collection Rules
+
+    match /services/{serviceId} {
+      allow get: if isSignedIn() && isValidId(serviceId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidId(serviceId) &&
+                       incoming().keys().hasAll(['name', 'description', 'price', 'durationMinutes', 'category', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'description', 'price', 'durationMinutes', 'category', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       isValidService(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(serviceId) &&
+                       isValidService(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'price', 'durationMinutes', 'category', 'active', 'sortOrder', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    match /shop_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidId(configId) &&
+                       incoming().keys().hasAll(['barberName', 'barberPhone', 'workStartHour', 'workEndHour', 'slotDurationMinutes', 'maxDistanceKm', 'baseLatitude', 'baseLongitude', 'baseAddress', 'holidays', 'blockedSlots', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['barberName', 'barberPhone', 'workStartHour', 'workEndHour', 'slotDurationMinutes', 'maxDistanceKm', 'baseLatitude', 'baseLongitude', 'baseAddress', 'holidays', 'blockedSlots', 'updatedAt']) &&
+                       isValidShopConfig(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(configId) &&
+                       incoming().keys().hasAll(['barberName', 'barberPhone', 'workStartHour', 'workEndHour', 'slotDurationMinutes', 'maxDistanceKm', 'baseLatitude', 'baseLongitude', 'baseAddress', 'holidays', 'blockedSlots', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['barberName', 'barberPhone', 'workStartHour', 'workEndHour', 'slotDurationMinutes', 'maxDistanceKm', 'baseLatitude', 'baseLongitude', 'baseAddress', 'holidays', 'blockedSlots', 'updatedAt']) &&
+                       isValidShopConfig(incoming());
+
+      allow delete: if false;
+    }
+
+    match /booked_slots/{slotKey} {
+      allow get: if isSignedIn() && isValidId(slotKey);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(slotKey) &&
+                       incoming().keys().hasAll(['appointmentDate', 'appointmentTime', 'bookingId', 'userId', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['appointmentDate', 'appointmentTime', 'bookingId', 'userId', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidBookedSlot(incoming()) &&
+                       (isAdmin() || (incoming().userId == request.auth.uid && incoming().status == 'PENDING')) &&
+                       !exists(/databases/$(database)/documents/booked_slots/$(slotKey));
+
+      allow update: if isAdmin() &&
+                       isValidId(slotKey) &&
+                       isValidBookedSlot(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'appointmentDate', 'appointmentTime', 'bookingId', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(slotKey) &&
+                       (isAdmin() || (existing().userId == request.auth.uid && existing().status == 'PENDING'));
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(bookingId) &&
+                       incoming().keys().hasAll(['bookingCode', 'userId', 'userEmail', 'customerName', 'mobileNumber', 'serviceIds', 'serviceNames', 'totalPrice', 'totalDurationMinutes', 'appointmentDate', 'appointmentTime', 'slotKey', 'address', 'city', 'pincode', 'latitude', 'longitude', 'locationShared', 'mapsUrl', 'distanceKm', 'instructions', 'status', 'adminNote', 'notificationSent', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['bookingCode', 'userId', 'userEmail', 'customerName', 'mobileNumber', 'serviceIds', 'serviceNames', 'totalPrice', 'totalDurationMinutes', 'appointmentDate', 'appointmentTime', 'slotKey', 'address', 'city', 'pincode', 'latitude', 'longitude', 'locationShared', 'mapsUrl', 'distanceKm', 'instructions', 'status', 'adminNote', 'notificationSent', 'createdAt', 'updatedAt']) &&
+                       isValidBooking(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().notificationSent == false &&
+                       existsAfter(/databases/$(database)/documents/booked_slots/$(incoming().slotKey));
+
+      allow update: if isSignedIn() &&
+                       isValidId(bookingId) &&
+                       isValidBooking(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'notificationSent', 'appointmentDate', 'appointmentTime', 'slotKey', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid &&
+                          existing().status == 'PENDING' &&
+                          incoming().status == 'CANCELLED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if false;
+    }
+
+    match /customers/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isAdmin() || request.auth.uid == userId);
+      allow list: if isSignedIn() && (isAdmin() || existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'name', 'email', 'mobileNumber', 'address', 'city', 'pincode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'email', 'mobileNumber', 'address', 'city', 'pincode', 'createdAt', 'updatedAt']) &&
+                       isValidCustomer(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidCustomer(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'mobileNumber', 'address', 'city', 'pincode', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || existing().userId == request.auth.uid);
+
+      allow create: if isAdmin() &&
+                       isValidId(notificationId) &&
+                       incoming().keys().hasAll(['userId', 'bookingId', 'bookingCode', 'title', 'message', 'status', 'read', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'bookingId', 'bookingCode', 'title', 'message', 'status', 'read', 'createdAt']) &&
+                       isValidNotification(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(notificationId) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidNotification(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+
+      allow delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create, update: if isAdmin() &&
+                               isValidId(uid) &&
+                               incoming().keys().hasAll(['uid', 'email', 'name', 'createdAt']) &&
+                               incoming().keys().hasOnly(['uid', 'email', 'name', 'createdAt']) &&
+                               isValidAdminUser(incoming());
+
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "A grooming service offered by Barber At Home",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Service display name" },
+        "description": { "type": "string", "description": "Short service description" },
+        "price": { "type": "integer", "description": "Service price in INR" },
+        "durationMinutes": { "type": "integer", "description": "Estimated service duration in minutes" },
+        "category": { "type": "string", "description": "Service category such as Hair, Beard, Facial, Spa" },
+        "active": { "type": "boolean", "description": "Whether service is currently available for booking" },
+        "sortOrder": { "type": "integer", "description": "Display ordering index" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["name", "description", "price", "durationMinutes", "category", "active", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "ShopConfig": {
+      "title": "ShopConfig",
+      "description": "Owner working hours, slot duration, distance limits, holidays, and blocked slots",
+      "type": "object",
+      "properties": {
+        "barberName": { "type": "string" },
+        "barberPhone": { "type": "string" },
+        "workStartHour": { "type": "integer" },
+        "workEndHour": { "type": "integer" },
+        "slotDurationMinutes": { "type": "integer" },
+        "maxDistanceKm": { "type": "number" },
+        "baseLatitude": { "type": "number" },
+        "baseLongitude": { "type": "number" },
+        "baseAddress": { "type": "string" },
+        "holidays": { "type": "array" },
+        "blockedSlots": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["barberName", "barberPhone", "workStartHour", "workEndHour", "slotDurationMinutes", "maxDistanceKm", "baseLatitude", "baseLongitude", "baseAddress", "holidays", "blockedSlots", "updatedAt"]
+    },
+    "BookedSlot": {
+      "title": "BookedSlot",
+      "description": "Non-PII time-slot reservation lock preventing double bookings",
+      "type": "object",
+      "properties": {
+        "appointmentDate": { "type": "string" },
+        "appointmentTime": { "type": "string" },
+        "bookingId": { "type": "string" },
+        "userId": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appointmentDate", "appointmentTime", "bookingId", "userId", "status", "createdAt", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Home-service barber appointment request and lifecycle status",
+      "type": "object",
+      "properties": {
+        "bookingCode": { "type": "string" },
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "customerName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "serviceIds": { "type": "array" },
+        "serviceNames": { "type": "array" },
+        "totalPrice": { "type": "integer" },
+        "totalDurationMinutes": { "type": "integer" },
+        "appointmentDate": { "type": "string" },
+        "appointmentTime": { "type": "string" },
+        "slotKey": { "type": "string" },
+        "address": { "type": "string" },
+        "city": { "type": "string" },
+        "pincode": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "locationShared": { "type": "boolean" },
+        "mapsUrl": { "type": "string" },
+        "distanceKm": { "type": "number" },
+        "instructions": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "REJECTED", "COMPLETED", "CANCELLED"] },
+        "adminNote": { "type": "string" },
+        "notificationSent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookingCode", "userId", "userEmail", "customerName", "mobileNumber", "serviceIds", "serviceNames", "totalPrice", "totalDurationMinutes", "appointmentDate", "appointmentTime", "slotKey", "address", "city", "pincode", "latitude", "longitude", "locationShared", "mapsUrl", "distanceKm", "instructions", "status", "adminNote", "notificationSent", "createdAt", "updatedAt"]
+    },
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Saved customer contact and home address profile",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "address": { "type": "string" },
+        "city": { "type": "string" },
+        "pincode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "email", "mobileNumber", "address", "city", "pincode", "createdAt", "updatedAt"]
+    },
+    "CustomerNotification": {
+      "title": "CustomerNotification",
+      "description": "Real-time booking decision notifications for customers",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bookingId": { "type": "string" },
+        "bookingCode": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACCEPTED", "REJECTED", "COMPLETED", "CANCELLED"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "bookingId", "bookingCode", "title", "message", "status", "read", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized barber owner/admin account record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Catalog of available home barber services"
+    },
+    "/shop_config/{configId}": {
+      "schema": { "$ref": "#/entities/ShopConfig" },
+      "description": "Global barber availability, working hours, holidays, and service radius"
+    },
+    "/booked_slots/{slotKey}": {
+      "schema": { "$ref": "#/entities/BookedSlot" },
+      "description": "Double-booking prevention lock documents"
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Permanent home-service barber appointment records"
+    },
+    "/customers/{userId}": {
+      "schema": { "$ref": "#/entities/CustomerProfile" },
+      "description": "Customer profile directory"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/CustomerNotification" },
+      "description": "Real-time customer booking status notifications"
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin/owner accounts"
+    }
+  }
+}

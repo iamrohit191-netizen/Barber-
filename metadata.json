@@ -1,0 +1,6 @@
+{
+  "name": "Barber At Home",
+  "description": "Home-service barber appointment booking app with customer booking tracking, location sharing, and owner approval dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
