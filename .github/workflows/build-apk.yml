@@ -33,6 +33,12 @@ jobs:
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           fi
 
+      - name: Cache debug keystore
+        uses: actions/cache@v4
+        with:
+          path: debug.keystore
+          key: debug-keystore-v1-${{ github.repository }}
+
       - name: Prepare debug keystore
         run: |
           if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
@@ -49,12 +55,28 @@ jobs:
           keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Configure google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            trimmed="$(printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]')"
+            case "$trimmed" in
+              \{*) printf '%s\n' "$GOOGLE_SERVICES_JSON" > app/google-services.json ;;
+              *) printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json ;;
+            esac
+          fi
+          if [ ! -f app/google-services.json ]; then
+            echo "### Missing app/google-services.json" >> "$GITHUB_STEP_SUMMARY"
+            echo "AI Studio did not push \`app/google-services.json\` to GitHub. Without it, Firebase crashes on app launch." >> "$GITHUB_STEP_SUMMARY"
+            echo "Add GitHub Secret \`GOOGLE_SERVICES_JSON\` (Settings -> Secrets and variables -> Actions) OR upload \`app/google-services.json\` into \`app/\`." >> "$GITHUB_STEP_SUMMARY"
+            echo "ERROR: app/google-services.json is missing."
+            exit 1
+          fi
+
       - name: Build Debug APK
         run: |
           set -o pipefail
-          if [ ! -f app/google-services.json ]; then
-            echo "WARNING: app/google-services.json not found in repo"
-          fi
           if ! gradle :app:assembleDebug \
             --no-daemon \
             --no-configuration-cache \
